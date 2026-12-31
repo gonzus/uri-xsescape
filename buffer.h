@@ -13,6 +13,7 @@
  *   array if needed).
  */
 
+#include <stddef.h>
 #include "gmem.h"
 
 /*
@@ -40,11 +41,11 @@
  *          it will make the Buffer be BUFFER_SIZEOF_DESIRED bytes.
  */
 typedef struct Buffer {
-    unsigned int pos;
-    unsigned int size;
+    size_t pos;
+    size_t size;
     char* data;
     char fixed[  BUFFER_SIZEOF_DESIRED
-               - 2*sizeof(unsigned int)
+               - 2*sizeof(size_t)
                - 1*sizeof(char*) ];
 } Buffer;
 
@@ -58,11 +59,16 @@ typedef struct Buffer {
  */
 #define buffer_init(buffer, length) \
     do { \
-        unsigned int target = (length) > 0 ? ((length)+1) : BUFFER_SIZE_INIT; \
+        size_t len = (size_t)(length); \
+        size_t target = len > 0 ? (len + 1) : BUFFER_SIZE_INIT; \
         buffer_zero(buffer); \
-        if ((length) > sizeof((buffer)->fixed)) { \
+        if (len > sizeof((buffer)->fixed)) { \
             target = BUFFER_SIZE_INIT; \
-            while (target < (length)) { \
+            while (target < len) { \
+                if (target > ((size_t)-1) / BUFFER_SIZE_FACTOR) { \
+                    target = len; \
+                    break; \
+                } \
                 target *= BUFFER_SIZE_FACTOR; \
             } \
             (buffer)->size = target; \
@@ -89,7 +95,7 @@ typedef struct Buffer {
  */
 #define buffer_wrap(buffer, src, length) \
     do { \
-        unsigned int l = (length); \
+        size_t l = (length); \
         buffer_zero(buffer); \
         if (l == 0 && (src[0] != '\0')) { \
             l = strlen(src); \
@@ -142,7 +148,7 @@ typedef struct Buffer {
  */
 #define buffer_append(buffer, source, length) \
     do { \
-        unsigned int l = (length) ? (length) : strlen(source); \
+        size_t l = (length) ? (size_t)(length) : strlen(source); \
         buffer_ensure_unused(buffer, l); \
         memcpy((buffer)->data + (buffer)->pos, source, l); \
         (buffer)->pos += l; \
@@ -153,8 +159,8 @@ typedef struct Buffer {
  */
 #define buffer_ensure_unused(buffer, length) \
     do { \
-        unsigned int needed = (length) + 1; \
-        unsigned int left = (buffer)->size - (buffer)->pos; \
+        size_t needed = (length) + 1; \
+        size_t left = (buffer)->size - (buffer)->pos; \
         if (left < needed) { \
             buffer_ensure_total((buffer), (buffer)->pos + (length)); \
         } \
@@ -165,10 +171,14 @@ typedef struct Buffer {
  */
 #define buffer_ensure_total(buffer, length) \
     do { \
-        unsigned int needed = (length) + 1; \
+        size_t needed = (length) + 1; \
         if ((buffer)->size < needed) { \
-            unsigned int target = BUFFER_SIZE_INIT; \
+            size_t target = BUFFER_SIZE_INIT; \
             while (target < needed) { \
+                if (target > ((size_t)-1) / BUFFER_SIZE_FACTOR) { \
+                    target = needed; \
+                    break; \
+                } \
                 target *= BUFFER_SIZE_FACTOR; \
             } \
             if ((buffer)->data == (buffer)->fixed) { \

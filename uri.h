@@ -7,12 +7,12 @@
 
 #include "buffer.h"
 
-Buffer* uri_decode(Buffer* src, int length,
+Buffer* uri_decode(Buffer* src, size_t length,
                    Buffer* tgt);
 
-Buffer* uri_encode(Buffer* src, int length,
+Buffer* uri_encode(Buffer* src, size_t length,
                    Buffer* tgt);
-Buffer* uri_encode_matrix(Buffer* src, int length,
+Buffer* uri_encode_matrix(Buffer* src, size_t length,
                           Buffer* escape,
                           Buffer* tgt);
 
