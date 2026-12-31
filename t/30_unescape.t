@@ -9,9 +9,29 @@ exit main(@ARGV);
 
 sub main {
     test_strings();
+    test_edge_cases();
 
     done_testing;
     return 0;
+}
+
+sub test_edge_cases {
+    my @cases = (
+        [ '%',          '%',          'trailing lone percent' ],
+        [ '%A',         '%A',         'truncated percent escape (1 hex digit)' ],
+        [ '%4',         '%4',         'truncated percent escape (1 digit)' ],
+        [ '%%41',       '%A',         'percent followed by valid escape' ],
+        [ '%41%',       'A%',         'valid escape followed by trailing percent' ],
+        [ '%41%4',      'A%4',        'valid escape followed by truncated escape' ],
+        [ "%\xFF\xFE",  "%\xFF\xFE",  'percent followed by high bytes (>= 0x80)' ],
+        [ "%4\xFF",     "%4\xFF",     'percent + hex + high byte' ],
+        [ "%\x804",     "%\x804",     'percent + high byte + hex' ],
+        [ "a%00b",      "a\0b",       'embedded NUL via %00' ],
+    );
+    foreach my $case (@cases) {
+        my ($in, $expected, $desc) = @$case;
+        is(URI::XSEscape::uri_unescape($in), $expected, "unescape: $desc");
+    }
 }
 
 sub test_strings {

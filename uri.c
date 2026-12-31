@@ -1,4 +1,3 @@
-#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include "uri.h"
@@ -19,26 +18,36 @@
 
 static void fill_matrix(const Buffer* escape, char matrix[256][4]);
 
+static int is_ascii_xdigit(unsigned char c)
+{
+    return (c >= '0' && c <= '9')
+        || (c >= 'A' && c <= 'F')
+        || (c >= 'a' && c <= 'f');
+}
+
 Buffer* uri_decode(Buffer* src, int length,
                    Buffer* tgt)
 {
     int s = src->pos;
     int t = tgt->pos;
+    int end;
 
     if (length < 0) {
         length = src->size;
     }
+    end = src->pos + length;
 
     /* check and maybe increase space in target */
     buffer_ensure_unused(tgt, length);
 
-    while (s < (src->pos + length)) {
+    while (s < end) {
         if (src->data[s] == '%' &&
-            isxdigit(src->data[s+1]) &&
-            isxdigit(src->data[s+2])) {
+            (end - s) >= 3 &&
+            is_ascii_xdigit((unsigned char)src->data[s+1]) &&
+            is_ascii_xdigit((unsigned char)src->data[s+2])) {
             /* put a byte together from the next two hex digits */
-            tgt->data[t++] = MAKE_BYTE(uri_decode_tbl[(int)src->data[s+1]],
-                                       uri_decode_tbl[(int)src->data[s+2]]);
+            tgt->data[t++] = MAKE_BYTE(uri_decode_tbl[(unsigned char)src->data[s+1]],
+                                       uri_decode_tbl[(unsigned char)src->data[s+2]]);
             /* we used up 3 characters (%XY) from source */
             s += 3;
         } else {
