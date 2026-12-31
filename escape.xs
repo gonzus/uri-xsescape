@@ -56,6 +56,9 @@ uri_escape(SV* string, ...)
         uri_encode_matrix(&sbuf, slen, &ebuf, &answer);
     } while (0);
     RETVAL = newSVpv(answer.data, answer.pos);
+    if (SvTAINTED(string) || (escape && SvTAINTED(escape))) {
+        SvTAINTED_on(RETVAL);
+    }
     buffer_fini(&answer);
   OUTPUT: RETVAL
 
@@ -80,5 +83,8 @@ uri_unescape(SV* string)
         uri_decode(&sbuf, slen, &answer);
     } while (0);
     RETVAL = newSVpv(answer.data, answer.pos);
+    if (SvTAINTED(string)) {
+        SvTAINTED_on(RETVAL);
+    }
     buffer_fini(&answer);
   OUTPUT: RETVAL
