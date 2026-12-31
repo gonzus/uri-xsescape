@@ -30,6 +30,7 @@ sub import {
 
 sub _byte_escape {
     my ($text) = @_;
+    $text = "$text" if ref $text;
     utf8::is_utf8($text)
         or return $xs_uri_escape->($text);
 
@@ -100,6 +101,8 @@ sub _uri_unescape_wrapper {
 
     defined $text
         or return undef;
+
+    $text = "$text" if ref $text;
 
     return $xs_uri_unescape->($text);
 }

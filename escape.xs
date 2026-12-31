@@ -27,7 +27,8 @@ uri_escape(SV* string, ...)
   CODE:
     buffer_init(&answer, 0);
     do {
-        if (!string || !SvOK(string) || SvROK(string)) {
+        SvGETMAGIC(string);
+        if (!string || !SvOK(string)) {
             croak("uri_escape's mandatory first argument must be a string or number");
             break;
         }
@@ -69,7 +70,8 @@ uri_unescape(SV* string)
   CODE:
     buffer_init(&answer, 0);
     do {
-        if (!string || !SvOK(string) || !SvPOK(string)) {
+        SvGETMAGIC(string);
+        if (!string || !SvOK(string)) {
             croak("uri_unescape's mandatory first argument must be a string");
             break;
         }
@@ -79,6 +81,6 @@ uri_unescape(SV* string)
 
         uri_decode(&sbuf, slen, &answer);
     } while (0);
-    RETVAL = newSVpv(answer.data, answer.pos);
+    RETVAL = newSVpvn(answer.data, answer.pos);
     buffer_fini(&answer);
   OUTPUT: RETVAL
