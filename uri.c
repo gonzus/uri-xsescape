@@ -53,6 +53,55 @@ Buffer* uri_decode(Buffer* src, int length,
     return src;
 }
 
+static int is_ascii_hex(unsigned char c)
+{
+    return (c >= '0' && c <= '9')
+        || (c >= 'A' && c <= 'F')
+        || (c >= 'a' && c <= 'f');
+}
+
+Buffer* uri_decode_utf8(Buffer* src, int length,
+                        Buffer* tgt)
+{
+    int s = src->pos;
+    int t = tgt->pos;
+    int end;
+
+    if (length < 0) {
+        length = src->size;
+    }
+    end = src->pos + length;
+
+    /* Each 3-byte %XY expands to at most 2 UTF-8 bytes, so length is enough */
+    buffer_ensure_unused(tgt, length);
+
+    while (s < end) {
+        if (src->data[s] == '%' &&
+            (end - s) >= 3 &&
+            is_ascii_hex((unsigned char)src->data[s+1]) &&
+            is_ascii_hex((unsigned char)src->data[s+2])) {
+            unsigned char b = (unsigned char)MAKE_BYTE(
+                uri_decode_tbl[(unsigned char)src->data[s+1]],
+                uri_decode_tbl[(unsigned char)src->data[s+2]]);
+            if (b < 0x80) {
+                tgt->data[t++] = (char)b;
+            } else {
+                tgt->data[t++] = (char)(0xC0 | (b >> 6));
+                tgt->data[t++] = (char)(0x80 | (b & 0x3F));
+            }
+            s += 3;
+        } else {
+            tgt->data[t++] = src->data[s++];
+        }
+    }
+
+    /* null-terminate target and return src as was left */
+    src->pos = s;
+    tgt->pos = t;
+    buffer_terminate(tgt);
+    return src;
+}
+
 Buffer* uri_encode(Buffer* src, int length,
                    Buffer* tgt)
 {

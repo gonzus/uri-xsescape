@@ -66,6 +66,7 @@ uri_unescape(SV* string)
     STRLEN slen = 0;
     const char* sstr = 0;
     Buffer sbuf;
+    int is_utf8 = 0;
   CODE:
     buffer_init(&answer, 0);
     do {
@@ -75,10 +76,18 @@ uri_unescape(SV* string)
         }
 
         sstr = SvPV_const(string, slen);
+        is_utf8 = SvUTF8(string) ? 1 : 0;
         buffer_wrap(&sbuf, sstr, slen);
 
-        uri_decode(&sbuf, slen, &answer);
+        if (is_utf8) {
+            uri_decode_utf8(&sbuf, slen, &answer);
+        } else {
+            uri_decode(&sbuf, slen, &answer);
+        }
     } while (0);
-    RETVAL = newSVpv(answer.data, answer.pos);
+    RETVAL = newSVpvn(answer.data, answer.pos);
+    if (is_utf8) {
+        SvUTF8_on(RETVAL);
+    }
     buffer_fini(&answer);
   OUTPUT: RETVAL

@@ -9,6 +9,8 @@
 
 Buffer* uri_decode(Buffer* src, int length,
                    Buffer* tgt);
+Buffer* uri_decode_utf8(Buffer* src, int length,
+                        Buffer* tgt);
 
 Buffer* uri_encode(Buffer* src, int length,
                    Buffer* tgt);
