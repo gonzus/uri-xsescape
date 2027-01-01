@@ -11,7 +11,7 @@
 #define SET_ENCODE_VALUE(var, pos, flag) \
     do { \
         if (flag) { \
-            sprintf(var[pos], "%%%02X", pos); \
+            sprintf(var[pos], "%%%02X", (unsigned int)(pos)); \
         } else { \
             var[pos][0] = 0; \
         } \
@@ -143,10 +143,10 @@ static void fill_matrix(const Buffer* escape, char matrix[256][4])
     * Table has a 0 if that character doesn't need to be encoded;
     * otherwise it has a string with the character encoded in hex digits.
     */
-    int pos = 0;
+    unsigned int pos = 0;
+    unsigned int beg = escape->pos;
     int flag = 0;
-    int beg = escape->pos;
-    if (escape->data[beg] == '^') {
+    if (beg < escape->size && escape->data[beg] == '^') {
         flag = 1;
         ++beg;
     }
@@ -159,17 +159,21 @@ static void fill_matrix(const Buffer* escape, char matrix[256][4])
     flag = !flag;
 
     for (pos = beg; pos < escape->size; ++pos) {
-        int p = 0;
+        unsigned int p = 0;
         if (escape->data[pos] != '-' ||
             (pos == beg || pos == (escape->size - 1))) {
             /* printf("Found char %c\n", escape->data[pos]); */
-            int p = escape->data[pos];
+            p = (unsigned char)escape->data[pos];
             SET_ENCODE_VALUE(matrix, p, flag);
             continue;
         }
         /* printf("Found range %c %c\n", escape->data[pos-1] + 1, escape->data[pos+1]); */
-        for (p = escape->data[pos-1] + 1; p <= escape->data[pos+1]; ++p) {
-            SET_ENCODE_VALUE(matrix, p, flag);
+        {
+            unsigned int start = (unsigned char)escape->data[pos-1];
+            unsigned int stop  = (unsigned char)escape->data[pos+1];
+            for (p = start + 1; p <= stop; ++p) {
+                SET_ENCODE_VALUE(matrix, p, flag);
+            }
         }
         ++pos; /* need to skip over the '-' and the next character */
     }
