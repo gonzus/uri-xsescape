@@ -19,15 +19,11 @@
 
 static void fill_matrix(const Buffer* escape, char matrix[256][4]);
 
-Buffer* uri_decode(Buffer* src, int length,
+Buffer* uri_decode(Buffer* src, size_t length,
                    Buffer* tgt)
 {
-    int s = src->pos;
-    int t = tgt->pos;
-
-    if (length < 0) {
-        length = src->size;
-    }
+    size_t s = src->pos;
+    size_t t = tgt->pos;
 
     /* check and maybe increase space in target */
     buffer_ensure_unused(tgt, length);
@@ -53,15 +49,11 @@ Buffer* uri_decode(Buffer* src, int length,
     return src;
 }
 
-Buffer* uri_encode(Buffer* src, int length,
+Buffer* uri_encode(Buffer* src, size_t length,
                    Buffer* tgt)
 {
-    int s = src->pos;
-    int t = tgt->pos;
-
-    if (length < 0) {
-        length = src->size;
-    }
+    size_t s = src->pos;
+    size_t t = tgt->pos;
 
     /* check and maybe increase space in target */
     buffer_ensure_unused(tgt, 3 * length);
@@ -93,17 +85,13 @@ Buffer* uri_encode(Buffer* src, int length,
     return src;
 }
 
-Buffer* uri_encode_matrix(Buffer* src, int length,
+Buffer* uri_encode_matrix(Buffer* src, size_t length,
                           Buffer* escape,
                           Buffer* tgt)
 {
-    int s = src->pos;
-    int t = tgt->pos;
+    size_t s = src->pos;
+    size_t t = tgt->pos;
     char uri_encode_tbl[256][4];
-
-    if (length < 0) {
-        length = src->size;
-    }
 
     /* check and maybe increase space in target */
     buffer_ensure_unused(tgt, 3 * length);

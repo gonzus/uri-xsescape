@@ -37,6 +37,10 @@ uri_escape(SV* string, ...)
         }
 
         sstr = SvPVbyte(string, slen);
+        if (slen > (((size_t)-1) - 1) / 3) {
+            buffer_fini(&answer);
+            croak("uri_escape input too large");
+        }
         buffer_wrap(&sbuf, sstr, slen);
 
         if (items == 1) {
@@ -75,6 +79,10 @@ uri_unescape(SV* string)
         }
 
         sstr = SvPV_const(string, slen);
+        if (slen == (size_t)-1) {
+            buffer_fini(&answer);
+            croak("uri_unescape input too large");
+        }
         buffer_wrap(&sbuf, sstr, slen);
 
         uri_decode(&sbuf, slen, &answer);
